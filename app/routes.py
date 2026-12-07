@@ -1,0 +1,96 @@
+from collections import defaultdict
+from datetime import datetime, timezone
+from functools import wraps
+from flask import abort, flash, redirect, render_template, request, url_for
+from flask_login import current_user, login_required, login_user, logout_user
+from . import db
+from .excel_import import import_matches
+from .models import Match, Prediction, User
+
+def admin_required(fn):
+    @wraps(fn)
+    @login_required
+    def wrapped(*args, **kwargs):
+        if not current_user.is_admin: abort(403)
+        return fn(*args, **kwargs)
+    return wrapped
+
+def register_routes(app):
+    @app.get("/")
+    def index():
+        if current_user.is_authenticated: return redirect(url_for("matches"))
+        return redirect(url_for("login"))
+
+    @app.route("/login", methods=["GET", "POST"])
+    def login():
+        if request.method == "POST":
+            user = User.query.filter_by(username=request.form.get("username", "").strip()).first()
+            if user and user.check_password(request.form.get("password", "")):
+                login_user(user); return redirect(url_for("matches"))
+            flash("Hibás felhasználónév vagy jelszó.", "danger")
+        return render_template("login.html")
+
+    @app.post("/logout")
+    @login_required
+    def logout(): logout_user(); return redirect(url_for("login"))
+
+    @app.get("/matches")
+    @login_required
+    def matches():
+        items = Match.query.order_by(Match.start_at, Match.id).all()
+        own = {p.match_id:p for p in Prediction.query.filter_by(user_id=current_user.id).all()}
+        return render_template("matches.html", matches=items, own=own)
+
+    @app.post("/predict/<int:match_id>")
+    @login_required
+    def predict(match_id):
+        match = db.get_or_404(Match, match_id)
+        if match.is_locked: abort(403)
+        values = {k:request.form.get(k) for k in ("winner","most_180","highest_checkout")}
+        if values["winner"] not in {"p1","p2"} or values["most_180"] not in {"p1","p2","tie"} or values["highest_checkout"] not in {"p1","p2","tie"}:
+            flash("Mindhárom tippet add meg.", "danger"); return redirect(url_for("matches"))
+        p = Prediction.query.filter_by(user_id=current_user.id, match_id=match.id).first() or Prediction(user_id=current_user.id, match_id=match.id)
+        p.winner, p.most_180, p.highest_checkout = values["winner"], values["most_180"], values["highest_checkout"]
+        db.session.add(p); db.session.commit(); flash("Tipp elmentve.", "success")
+        return redirect(url_for("matches") + f"#match-{match.id}")
+
+    @app.get("/leaderboard")
+    @login_required
+    def leaderboard():
+        rows=[]
+        for user in User.query.filter_by(is_admin=False).all():
+            preds=Prediction.query.filter_by(user_id=user.id).all()
+            cats=[sum(p.winner==p.match.winner for p in preds if p.match.winner),sum(p.most_180==p.match.most_180 for p in preds if p.match.most_180),sum(p.highest_checkout==p.match.highest_checkout for p in preds if p.match.highest_checkout)]
+            rows.append((user, *cats, sum(cats)))
+        rows.sort(key=lambda x:(-x[4], x[0].username.lower()))
+        return render_template("leaderboard.html", rows=rows)
+
+    @app.get("/community")
+    @login_required
+    def community():
+        locked=Match.query.filter(Match.start_at <= datetime.now(timezone.utc)).order_by(Match.start_at.desc()).all()
+        users=User.query.filter_by(is_admin=False).order_by(User.username).all()
+        pred={(p.user_id,p.match_id):p for p in Prediction.query.all()}
+        return render_template("community.html", matches=locked, users=users, pred=pred)
+
+    @app.route("/admin", methods=["GET", "POST"])
+    @admin_required
+    def admin():
+        if request.method == "POST":
+            file=request.files.get("excel")
+            if not file or not file.filename.lower().endswith(".xlsx"):
+                flash("Válassz egy .xlsx fájlt.", "danger")
+            else:
+                try: flash(f"{import_matches(file)} meccs importálva/frissítve.", "success")
+                except Exception as exc: db.session.rollback(); flash(f"Importhiba: {exc}", "danger")
+        return render_template("admin.html", users=User.query.order_by(User.username).all())
+
+    @app.post("/admin/users")
+    @admin_required
+    def create_user():
+        username=request.form.get("username", "").strip(); password=request.form.get("password", "")
+        if len(username)<2 or len(password)<6: flash("Legalább 2 karakteres név és 6 karakteres jelszó kell.", "danger")
+        elif User.query.filter_by(username=username).first(): flash("Ez a felhasználónév már létezik.", "danger")
+        else:
+            u=User(username=username); u.set_password(password); db.session.add(u); db.session.commit(); flash("Felhasználó létrehozva.", "success")
+        return redirect(url_for("admin"))
