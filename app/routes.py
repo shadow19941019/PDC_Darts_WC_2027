@@ -61,7 +61,9 @@ def register_routes(app):
         local_times[match.id] = utc_time.astimezone(
             ZoneInfo("Europe/Budapest")
         )
-        
+        print("MATCH IDS:", [m.id for m in items], flush=True)
+        print("LOCAL TIME IDS:", list(local_times.keys()), flush=True)
+        print("LOCAL TIMES:", local_times, flush=True)
         return render_template(
             "matches.html", 
             matches=items, 
