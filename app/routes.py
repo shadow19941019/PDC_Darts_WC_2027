@@ -6,6 +6,8 @@ from flask_login import current_user, login_required, login_user, logout_user
 from . import db
 from .excel_import import import_matches
 from .models import Match, Prediction, User
+from zoneinfo import ZoneInfo
+from datetime import timezone
 
 def admin_required(fn):
     @wraps(fn)
@@ -37,9 +39,35 @@ def register_routes(app):
     @app.get("/matches")
     @login_required
     def matches():
-        items = Match.query.order_by(Match.start_at, Match.id).all()
-        own = {p.match_id:p for p in Prediction.query.filter_by(user_id=current_user.id).all()}
-        return render_template("matches.html", matches=items, own=own)
+        items = Match.query.order_by(
+            Match.start_at,
+            Match.id
+        ).all()
+        own = {
+            p.match_id:p 
+            for p in Prediction.query.filter_by(
+                user_id=current_user.id
+            ).all()
+        }
+        
+        local_times={}
+        
+        for match in items:
+            utc_time = match.start_at
+            
+        if utc_time.tzinfo is None:
+            utc_time = utc_time.replace(
+                tzinfo=timezone.utc
+            )
+        local_times[match.id] = utc_time.astimezone(
+            ZoneInfo("Europe/Budapest")
+        )
+        
+        return render_template(
+            "matches.html", 
+            matches=items, 
+            own=own
+        )
 
     @app.post("/predict/<int:match_id>")
     @login_required
