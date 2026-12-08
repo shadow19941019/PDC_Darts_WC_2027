@@ -2,6 +2,16 @@ from datetime import datetime, timezone
 from openpyxl import load_workbook
 from . import db
 from .models import Match
+from zoneinfo import ZoneInfo
+
+local_time = datetime(
+    date_val.year,
+    date_val.month,
+    date_val.day,
+    hour,
+    minute,
+    tzinfo=ZoneInfo("Europe/Budapest")
+)
 
 def _result_code(value, p1, p2):
     if value is None: return None
@@ -29,7 +39,7 @@ def import_matches(file_obj):
         if not isinstance(date_val, datetime):
             date_val = datetime.fromisoformat(str(date_val))
         hour = getattr(time_val, "hour", 0); minute = getattr(time_val, "minute", 0)
-        start = datetime(date_val.year, date_val.month, date_val.day, hour, minute, tzinfo=timezone.utc)
+        start = local_time.astimezone(timezone.utc)
         match = Match.query.filter_by(external_id=str(ext)).first() or Match(external_id=str(ext))
         match.start_at = start
         match.session_name = str(ws.cell(row, headers["Szakasz"]).value)
