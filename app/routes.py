@@ -47,7 +47,7 @@ def register_routes(app):
         match = db.get_or_404(Match, match_id)
         if match.is_locked: abort(403)
         values = {k:request.form.get(k) for k in ("winner","most_180","highest_checkout")}
-        if values["winner"] not in {"p1","p2"} or values["most_180"] not in {"p1","p2","tie"} or values["highest_checkout"] not in {"p1","p2","tie"}:
+        if values["winner"] not in {"p1","p2"} or values["most_180"] not in {"p1","p2"} or values["highest_checkout"] not in {"p1","p2"}:
             flash("Mindhárom tippet add meg.", "danger"); return redirect(url_for("matches"))
         p = Prediction.query.filter_by(user_id=current_user.id, match_id=match.id).first() or Prediction(user_id=current_user.id, match_id=match.id)
         p.winner, p.most_180, p.highest_checkout = values["winner"], values["most_180"], values["highest_checkout"]

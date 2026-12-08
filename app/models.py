@@ -31,7 +31,7 @@ class Match(db.Model):
         if start.tzinfo is None: start = start.replace(tzinfo=timezone.utc)
         return now >= start
     def player_name(self, code):
-        return {"p1": self.player1, "p2": self.player2, "tie": "Döntetlen"}.get(code, "–")
+        return {"p1": self.player1, "p2": self.player2}.get(code, "–")
 
 class Prediction(db.Model):
     id = db.Column(db.Integer, primary_key=True)

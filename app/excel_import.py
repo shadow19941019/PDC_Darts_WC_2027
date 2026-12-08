@@ -3,16 +3,15 @@ from openpyxl import load_workbook
 from . import db
 from .models import Match
 
-def _result_code(value, p1, p2, allow_tie=False):
+def _result_code(value, p1, p2):
     if value is None: return None
     s = str(value).strip()
     if s == p1: return "p1"
     if s == p2: return "p2"
-    if allow_tie and s.lower() in {"azonos", "döntetlen", "ugyanannyi", "ugyanakkora", "tie"}: return "tie"
     return None
 
 def import_matches(file_obj):
-    wb = load_workbook(file_obj, data_only=True)
+    wb = load_workbook(file_obj, data_only=False)
     if "Meccsek" not in wb.sheetnames: raise ValueError("Hiányzik a 'Meccsek' munkalap.")
     ws = wb["Meccsek"]
     headers = {str(c.value).strip(): i for i, c in enumerate(ws[1], 1) if c.value is not None}
@@ -39,9 +38,20 @@ def import_matches(file_obj):
         if "Győztes" in headers:
             match.winner = _result_code(ws.cell(row, headers["Győztes"]).value, match.player1, match.player2)
         if "Több 180" in headers:
-            match.most_180 = _result_code(ws.cell(row, headers["Több 180"]).value, match.player1, match.player2, True)
+            match.most_180 = _result_code(ws.cell(row, headers["Több 180"]).value, match.player1, match.player2)
         if "Magasabb kiszálló" in headers:
-            match.highest_checkout = _result_code(ws.cell(row, headers["Magasabb kiszálló"]).value, match.player1, match.player2, True)
+            match.highest_checkout = _result_code(ws.cell(row, headers["Magasabb kiszálló"]).value, match.player1, match.player2)
+        # Egyenlő statisztikánál egyik játékos sem nyer kategóriapontot.
+        # A számértékek elsőbbséget élveznek az Excel képleteredményével szemben.
+        for target, left, right in [
+            ("most_180", "180 J1", "180 J2"),
+            ("highest_checkout", "Legmagasabb kiszálló J1", "Legmagasabb kiszálló J2"),
+        ]:
+            if left in headers and right in headers:
+                a = ws.cell(row, headers[left]).value
+                b = ws.cell(row, headers[right]).value
+                if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool) and not isinstance(b, bool):
+                    setattr(match, target, "p1" if a > b else "p2" if b > a else None)
         db.session.add(match); count += 1
     db.session.commit()
     return count
