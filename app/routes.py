@@ -66,7 +66,8 @@ def register_routes(app):
         return render_template(
             "matches.html", 
             matches=items, 
-            own=own
+            own=own,
+            local_times=local_times
         )
 
     @app.post("/predict/<int:match_id>")
