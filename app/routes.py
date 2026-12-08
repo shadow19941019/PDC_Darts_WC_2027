@@ -7,7 +7,7 @@ from . import db
 from .excel_import import import_matches
 from .models import Match, Prediction, User
 from zoneinfo import ZoneInfo
-from datetime import timezone
+from datetime import datetime, timezone
 
 def admin_required(fn):
     @wraps(fn)
