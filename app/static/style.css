@@ -368,3 +368,59 @@ main > p.text-secondary {
     background-color: #B8DCC2 !important;
     color: #174B2B !important;
 }
+
+/* =========================================
+   MECCSKÁRTYÁK - VÉGLEGES MEGJELENÉS
+========================================= */
+
+/* Minden kártya fehér, enyhén áttetsző */
+
+.match-card,
+.match-card.predicted,
+.match-card.locked,
+.match-card.predicted.locked {
+    background: rgba(255, 255, 255, 0.95) !important;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+/* A kártya tartalma mindig fehér */
+
+.match-card .card-body,
+.match-card.predicted .card-body,
+.match-card.locked .card-body,
+.match-card.predicted.locked .card-body {
+    background: transparent !important;
+}
+
+
+/* 1. Nincs leadott tipp: sötét fejléc */
+
+.match-card .card-header {
+    background: #35433d !important;
+    color: white !important;
+}
+
+
+/* 2. Tipp leadva: világoszöld fejléc */
+
+.match-card.predicted .card-header {
+    background: #a8ddb5 !important;
+    color: #174b2b !important;
+}
+
+
+/* 3. Lezárt meccs, nincs tipp: szürke fejléc */
+
+.match-card.locked:not(.predicted) .card-header {
+    background: #aeb8b2 !important;
+    color: #25352b !important;
+}
+
+
+/* 4. Lezárt meccs, van tipp: halványzöld fejléc */
+
+.match-card.predicted.locked .card-header {
+    background: #b8dcc2 !important;
+    color: #174b2b !important;
+}
