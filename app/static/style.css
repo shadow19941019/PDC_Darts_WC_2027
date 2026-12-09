@@ -1,1 +1,214 @@
 :root{--pdc:#8b1e2d}body{background:#f5f6f8}.navbar-brand{color:#fff!important}.match-card{border:0;box-shadow:0 .15rem .7rem #00000012}.match-card .card-header{background:var(--pdc);color:#fff}.choice{display:block;padding:.4rem .55rem;margin:.25rem 0;border:1px solid #ddd;border-radius:.45rem;background:#fff}.choice:has(input:checked){border-color:var(--pdc);background:#fbeaec}.table thead{background:#e9ecef}@media(max-width:600px){.navbar .container{gap:.5rem}.navbar-nav{font-size:.88rem;overflow:auto}.nav-link{white-space:nowrap}.container{padding-left:.75rem;padding-right:.75rem}}
+/* ===================================
+   PDC 2027 - NEW DESIGN
+=================================== */
+
+/* Dartsos háttér */
+
+body {
+    min-height: 100vh;
+
+    background:
+        linear-gradient(
+            rgba(8, 18, 15, 0.82),
+            rgba(8, 18, 15, 0.72)
+        ),
+        url("darts-background.jpg");
+
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+}
+
+
+/* Navigáció */
+
+.navbar {
+    background: rgba(15, 25, 22, 0.96) !important;
+    border-bottom: 2px solid #a52838;
+}
+
+.navbar-brand {
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+
+/* Oldalcím */
+
+main h1 {
+    color: white;
+    font-weight: 800;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.6);
+}
+
+main > p.text-secondary {
+    color: #e4eae6 !important;
+}
+
+
+/* Alap meccskártya */
+
+.match-card {
+    background: rgba(255,255,255,0.97);
+
+    border: 2px solid #dce5e0;
+    border-radius: 14px;
+
+    overflow: hidden;
+
+    box-shadow:
+        0 8px 25px rgba(0,0,0,0.35);
+
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease;
+}
+
+
+/* Kártyafejléc */
+
+.match-card .card-header {
+    background: #24372f;
+    color: white;
+
+    padding: 14px 20px;
+    font-weight: 600;
+}
+
+
+/* Kártya tartalma */
+
+.match-card .card-body {
+    padding: 22px;
+}
+
+.match-card h2 {
+    font-weight: 800;
+}
+
+
+/* ===================================
+   LEADOTT TIPPEK
+=================================== */
+
+.match-card.predicted {
+    background: #e0f5e8;
+
+    border: 2px solid #31a66b;
+}
+
+.match-card.predicted .card-header {
+    background: #176b47;
+    color: white;
+}
+
+.match-card.predicted .card-body {
+    background: #e0f5e8;
+}
+
+
+/* ===================================
+   LEZÁRT MECCSEK
+=================================== */
+
+.match-card.locked {
+    background: #edf0ee;
+    border-color: #9aa5a0;
+}
+
+.match-card.locked .card-header {
+    background: #596861;
+}
+
+.match-card.locked .card-body {
+    background: #edf0ee;
+}
+
+
+/* Leadott és már lezárt tipp */
+
+.match-card.predicted.locked {
+    border-color: #7cbf96;
+}
+
+.match-card.predicted.locked .card-header {
+    background: #367552;
+}
+
+.match-card.predicted.locked .card-body {
+    background: #e2f0e7;
+}
+
+
+/* ===================================
+   VÁLASZTÁSI LEHETŐSÉGEK
+=================================== */
+
+.choice {
+    display: block;
+
+    padding: 10px 12px;
+    margin: 7px 0;
+
+    background: white;
+
+    border: 1px solid #bfcac3;
+    border-radius: 8px;
+
+    cursor: pointer;
+}
+
+.choice:has(input:checked) {
+    background: #d4efdf;
+    border-color: #228753;
+
+    font-weight: 700;
+}
+
+.choice input {
+    accent-color: #147346;
+}
+
+
+/* ===================================
+   GOMBOK
+=================================== */
+
+.btn-danger {
+    background: #a62338;
+    border-color: #a62338;
+
+    font-weight: 700;
+}
+
+.btn-danger:hover {
+    background: #821a2b;
+    border-color: #821a2b;
+}
+
+
+/* ===================================
+   MOBIL
+=================================== */
+
+@media (max-width: 600px) {
+
+    body {
+        background-attachment: scroll;
+    }
+
+    .match-card .card-body {
+        padding: 15px;
+    }
+
+    .match-card .card-header {
+        padding: 12px;
+    }
+
+    .match-card h2 {
+        font-size: 1.1rem;
+    }
+
+}
