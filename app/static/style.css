@@ -482,3 +482,33 @@ main > p.text-secondary {
     border: 2px solid #c62828;
     color: #842029;
 }
+/* Helyes tipp: erősebb zöld, +1 pont */
+
+.choice.choice-correct:has(input:checked) {
+    background: #b2e5c4 !important;
+    border: 2px solid #168347 !important;
+    color: #12512e;
+    font-weight: 700;
+}
+
+
+/* Helyes eredmény, de nem ezt tippelted:
+   halványzöld */
+
+.choice.choice-correct:not(:has(input:checked)) {
+    background: #e8f7ed !important;
+    border: 2px solid #a5d8b6 !important;
+    color: #38684a;
+    font-weight: 600;
+}
+
+
+/* Helytelen tipp: piros, 0 pont */
+
+.choice.choice-wrong,
+.choice.choice-wrong:has(input:checked) {
+    background: #f8d7da !important;
+    border: 2px solid #c62828 !important;
+    color: #842029;
+    font-weight: 700;
+}
