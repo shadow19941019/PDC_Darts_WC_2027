@@ -379,7 +379,7 @@ main > p.text-secondary {
 .match-card.predicted,
 .match-card.locked,
 .match-card.predicted.locked {
-    background: rgba(255, 255, 255, 0.95) !important;
+    background: rgba(255, 255, 255, 0.7) !important;
     border-radius: 14px;
     overflow: hidden;
 }
@@ -423,4 +423,62 @@ main > p.text-secondary {
 .match-card.predicted.locked .card-header {
     background: #b8dcc2 !important;
     color: #174b2b !important;
+}
+
+/* =========================================
+   KÁRTYA FEJLÉCE
+========================================= */
+
+/* Leadott tipp: zöld fejléc */
+
+.match-card.predicted .card-header {
+    background: #a8ddb5 !important;
+    color: #174b2b !important;
+}
+
+/* Leadott és lezárt tipp */
+
+.match-card.predicted.locked .card-header {
+    background: #b8dcc2 !important;
+    color: #174b2b !important;
+}
+
+
+/* =========================================
+   VÁLASZTÁSI LEHETŐSÉGEK
+========================================= */
+
+/* Alapértelmezett választási mező */
+
+.choice {
+    background: rgba(255, 255, 255, 0.75);
+    border: 1px solid #cccccc;
+    color: #252525;
+}
+
+/* Kiválasztott tipp: semleges, nem zöld */
+
+.choice:has(input:checked) {
+    background: rgba(255, 255, 255, 0.95);
+    border: 2px solid #777777;
+    color: #252525;
+    font-weight: 700;
+}
+
+/* Helyes eredmény: zöld */
+
+.choice.choice-correct,
+.choice.choice-correct:has(input:checked) {
+    background: #c8efd6;
+    border: 2px solid #168347;
+    color: #12512e;
+}
+
+/* Helytelen tipp: piros */
+
+.choice.choice-wrong,
+.choice.choice-wrong:has(input:checked) {
+    background: #f8d7da;
+    border: 2px solid #c62828;
+    color: #842029;
 }
