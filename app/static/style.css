@@ -212,3 +212,48 @@ main > p.text-secondary {
     }
 
 }
+
+/* Helyes eredmény */
+
+.choice.choice-correct {
+    background: #c8efd6;
+    border: 2px solid #168347;
+    color: #12512e;
+    font-weight: 700;
+}
+
+
+/* Helytelen tipp */
+
+.choice.choice-wrong {
+    background: #f8d7da;
+    border: 2px solid #c62828;
+    color: #842029;
+    font-weight: 700;
+}
+
+
+/* Eredményjelzés */
+
+.result-icon {
+    float: right;
+    font-size: 0.85rem;
+    font-weight: 800;
+}
+
+
+/* A hibás választás piros maradjon,
+   akkor is, ha a radio button kijelölt */
+
+.choice.choice-wrong:has(input:checked) {
+    background: #f8d7da;
+    border-color: #c62828;
+}
+
+
+/* A helyes választás zöld maradjon */
+
+.choice.choice-correct:has(input:checked) {
+    background: #c8efd6;
+    border-color: #168347;
+}
