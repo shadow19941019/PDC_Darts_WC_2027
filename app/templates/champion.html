@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="card shadow-sm">
+
+    <div class="card-body p-4">
+
+        <h1 class="h3 mb-3">
+            🏆 Világbajnoki tipp
+        </h1>
+
+        <p>
+            Válaszd ki, szerinted ki nyeri
+            a 2027-es PDC darts-világbajnokságot!
+        </p>
+
+        <p class="fw-bold">
+            Tippelési határidő:
+            2026. december 11., 19:00 CET
+        </p>
+
+        {% if locked %}
+
+            <div class="alert alert-secondary">
+                🔒 A világbajnoki tippelés lezárult.
+            </div>
+
+        {% endif %}
+
+        {% if prediction %}
+
+            <div class="alert alert-success">
+
+                <strong>Jelenlegi tipped:</strong>
+
+                {{ prediction.champion.player_name }}
+
+                <br>
+
+                <strong>Megszerezhető pont:</strong>
+
+                {{ prediction.potential_points }}
+
+            </div>
+
+        {% endif %}
+
+        {% if not locked %}
+
+            <form
+                method="post"
+                action="{{ url_for('predict_champion') }}"
+            >
+
+                <label
+                    for="champion_id"
+                    class="form-label fw-bold"
+                >
+                    Világbajnok
+                </label>
+
+                <select
+                    name="champion_id"
+                    id="champion_id"
+                    class="form-select mb-3"
+                    required
+                >
+
+                    <option value="">
+                        Válassz játékost...
+                    </option>
+
+                    {% for player in players %}
+
+                        <option
+                            value="{{ player.id }}"
+
+                            {% if prediction
+                                and prediction.champion_odds_id == player.id
+                            %}
+                                selected
+                            {% endif %}
+                        >
+
+                            {{ player.player_name }}
+
+                            ({{ player.points }} pont)
+
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+
+                <button class="btn btn-danger">
+
+                    {% if prediction %}
+                        Tipp módosítása
+                    {% else %}
+                        Tipp mentése
+                    {% endif %}
+
+                </button>
+
+            </form>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+{% endblock %}
