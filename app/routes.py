@@ -151,15 +151,17 @@ def register_routes(app):
 
     @app.get("/matches")
     @login_required
+        @app.get("/matches")
+    @login_required
     def matches():
 
+        # Összes meccs lekérése
         items = Match.query.order_by(
             Match.start_at,
             Match.id
         ).all()
 
         # Bejelentkezett felhasználó tippjei
-
         own = {
             p.match_id: p
             for p in Prediction.query.filter_by(
@@ -167,8 +169,21 @@ def register_routes(app):
             ).all()
         }
 
-        # UTC -> Budapest időzóna
+        # Meccsek szétválasztása
+        upcoming_matches = []
+        past_matches = []
 
+        for match in items:
+
+            if match.is_locked:
+                past_matches.append(match)
+            else:
+                upcoming_matches.append(match)
+
+        # Korábbi meccsek fordított sorrendben
+        past_matches.reverse()
+
+        # Időpontok magyar idő szerint
         local_times = {}
 
         for match in items:
@@ -176,7 +191,6 @@ def register_routes(app):
             utc_time = match.start_at
 
             if utc_time.tzinfo is None:
-
                 utc_time = utc_time.replace(
                     tzinfo=timezone.utc
                 )
@@ -187,7 +201,8 @@ def register_routes(app):
 
         return render_template(
             "matches.html",
-            matches=items,
+            upcoming_matches=upcoming_matches,
+            past_matches=past_matches,
             own=own,
             local_times=local_times
         )
