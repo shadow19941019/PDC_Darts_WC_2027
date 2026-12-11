@@ -1,12 +1,13 @@
 from collections import defaultdict
 from datetime import datetime, timezone
 from functools import wraps
-from flask import abort, flash, redirect, render_template, request, url_for
+from flask import abort, flash, redirect, render_template, request, url_for, Response
 from flask_login import current_user, login_required, login_user, logout_user
 from . import db
 from .excel_import import import_matches
 from .models import Match, Prediction, User
 from zoneinfo import ZoneInfo
+import json
 
 def admin_required(fn):
     @wraps(fn)
@@ -122,3 +123,101 @@ def register_routes(app):
         else:
             u=User(username=username); u.set_password(password); db.session.add(u); db.session.commit(); flash("Felhasználó létrehozva.", "success")
         return redirect(url_for("admin"))
+
+        # ==========================================
+    # ADATBÁZIS BIZTONSÁGI MENTÉSE
+    # ==========================================
+
+    @app.get("/admin/backup")
+    @admin_required
+    def backup_database():
+
+        users = User.query.all()
+        matches = Match.query.all()
+        predictions = Prediction.query.all()
+
+        backup = {
+            "backup_version": 1,
+
+            "created_at": datetime.now(
+                timezone.utc
+            ).isoformat(),
+
+            "users": [],
+
+            "matches": [],
+
+            "predictions": []
+        }
+
+        # FELHASZNÁLÓK
+
+        for user in users:
+
+            backup["users"].append({
+                "id": user.id,
+                "username": user.username,
+                "password_hash": user.password_hash,
+                "is_admin": user.is_admin
+            })
+
+        # MÉRKŐZÉSEK
+
+        for match in matches:
+
+            backup["matches"].append({
+                "id": match.id,
+                "external_id": match.external_id,
+                "start_at": match.start_at.isoformat(),
+                "session_name": match.session_name,
+                "round_name": match.round_name,
+                "player1": match.player1,
+                "player2": match.player2,
+                "winner": match.winner,
+                "most_180": match.most_180,
+                "highest_checkout": match.highest_checkout
+            })
+
+        # TIPPEK
+
+        for prediction in predictions:
+
+            backup["predictions"].append({
+                "id": prediction.id,
+                "user_id": prediction.user_id,
+                "match_id": prediction.match_id,
+                "winner": prediction.winner,
+                "most_180": prediction.most_180,
+                "highest_checkout": prediction.highest_checkout,
+                "updated_at": (
+                    prediction.updated_at.isoformat()
+                    if prediction.updated_at
+                    else None
+                )
+            })
+
+        # JSON ELŐÁLLÍTÁSA
+
+        json_data = json.dumps(
+            backup,
+            ensure_ascii=False,
+            indent=4
+        )
+
+        filename = (
+            "PDC_backup_"
+            + datetime.now(timezone.utc).strftime(
+                "%Y%m%d_%H%M%S"
+            )
+            + ".json"
+        )
+
+        return Response(
+            json_data,
+            mimetype="application/json",
+            headers={
+                "Content-Disposition":
+                    f'attachment; filename="{filename}"',
+                "Cache-Control": "no-store"
+            }
+        )
