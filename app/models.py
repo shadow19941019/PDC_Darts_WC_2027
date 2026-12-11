@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from flask_login import UserMixin
 from werkzeug.security import check_password_hash, generate_password_hash
 from . import db
+from decimal import Decimal, ROUND_FLOOR
 
 class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -102,3 +103,85 @@ class Prediction(db.Model):
                 self.highest_checkout == self.match.highest_checkout
             )
         ) if self.match.winner else 0
+
+# ==========================================
+# VILÁGBAJNOKI ODDSOK
+# ==========================================
+
+class ChampionOdds(db.Model):
+
+    id = db.Column(
+        db.Integer,
+        primary_key=True
+    )
+
+    player_name = db.Column(
+        db.String(100),
+        unique=True,
+        nullable=False,
+        index=True
+    )
+
+    odds = db.Column(
+        db.Numeric(10, 2),
+        nullable=False
+    )
+
+    @property
+    def points(self):
+
+        calculated = (
+            self.odds * Decimal("5")
+        ).to_integral_value(
+            rounding=ROUND_FLOOR
+        )
+
+        return min(
+            100,
+            int(calculated)
+        )
+
+# ==========================================
+# VILÁGBAJNOKI TIPPEK
+# ==========================================
+
+class ChampionPrediction(db.Model):
+
+    id = db.Column(
+        db.Integer,
+        primary_key=True
+    )
+
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("user.id"),
+        unique=True,
+        nullable=False
+    )
+
+    champion_odds_id = db.Column(
+        db.Integer,
+        db.ForeignKey("champion_odds.id"),
+        nullable=False
+    )
+
+    potential_points = db.Column(
+        db.Integer,
+        nullable=False
+    )
+
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False
+    )
+
+    updated_at = db.Column(
+        db.DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc)
+    )
+
+    user = db.relationship("User")
+
+    champion = db.relationship("ChampionOdds")
