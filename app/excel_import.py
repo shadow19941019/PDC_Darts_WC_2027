@@ -4,8 +4,8 @@ from zoneinfo import ZoneInfo
 from openpyxl import load_workbook
 
 from . import db
-from .models import Match
-
+from .models import Match, ChampionOdds
+from decimal import Decimal, InvalidOperation
 
 def _result_code(value, p1, p2):
     if value is None:
@@ -218,3 +218,124 @@ def import_matches(file_obj):
     db.session.commit()
 
     return count
+
+# ==========================================
+# VILÁGBAJNOKI ODDSOK IMPORTÁLÁSA
+# ==========================================
+
+def import_champion_odds(file_obj):
+
+    wb = load_workbook(
+        file_obj,
+        data_only=True
+    )
+
+    if "Oddsok" not in wb.sheetnames:
+        raise ValueError(
+            "Hiányzik az 'Oddsok' munkalap."
+        )
+
+    ws = wb["Oddsok"]
+
+    imported = 0
+
+    # Az Excelben:
+    # M oszlop = játékos
+    # N oszlop = odds
+    # 9-136. sor = 128 játékos
+
+    players_to_import = []
+
+    for row in range(9, 137):
+
+        player_name = ws.cell(
+            row=row,
+            column=13
+        ).value
+
+        odds_value = ws.cell(
+            row=row,
+            column=14
+        ).value
+
+        if not player_name or odds_value is None:
+            raise ValueError(
+                f"Hiányzó játékos vagy odds a {row}. sorban."
+            )
+
+        player_name = str(player_name).strip()
+
+        # Magyar tizedesvessző kezelése
+
+        odds_text = str(odds_value).strip()
+
+        odds_text = odds_text.replace(",", ".")
+
+        try:
+
+            odds = Decimal(odds_text)
+
+        except InvalidOperation:
+
+            raise ValueError(
+                f"Hibás odds a {row}. sorban: {odds_value}"
+            )
+
+        if not odds.is_finite() or odds < 1:
+
+            raise ValueError(
+                f"Érvénytelen odds a {row}. sorban."
+            )
+
+        players_to_import.append(
+            (player_name, odds)
+        )
+
+    # Duplikált játékosnevek ellenőrzése
+
+    names = [
+        name for name, odds in players_to_import
+    ]
+
+    if len(set(names)) != 128:
+
+        raise ValueError(
+            "A játékoslistában duplikált nevek vannak."
+        )
+
+    # ==========================================
+    # ADATBÁZIS FRISSÍTÉSE
+    # ==========================================
+
+    for player_name, odds in players_to_import:
+
+        player = ChampionOdds.query.filter_by(
+            player_name=player_name
+        ).first()
+
+        if player is None:
+
+            player = ChampionOdds(
+                player_name=player_name,
+                odds=odds
+            )
+
+        else:
+
+            # A már rögzített oddsokat nem írjuk felül.
+            # Így a tippjáték pontértékei állandók.
+
+            if player.odds != odds:
+
+                raise ValueError(
+                    f"Megváltozott odds: {player_name}. "
+                    "A rögzített oddsok nem módosíthatók."
+                )
+
+        db.session.add(player)
+
+        imported += 1
+
+    db.session.commit()
+
+    return imported
