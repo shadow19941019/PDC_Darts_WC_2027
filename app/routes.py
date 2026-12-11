@@ -151,8 +151,6 @@ def register_routes(app):
 
     @app.get("/matches")
     @login_required
-        @app.get("/matches")
-    @login_required
     def matches():
 
         # Összes meccs lekérése
