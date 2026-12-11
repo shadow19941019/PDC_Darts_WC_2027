@@ -512,9 +512,3 @@ main > p.text-secondary {
     color: #842029;
     font-weight: 700;
 }
-
-/* Következő mérkőzések címsor */
-
-main h2 {
-    color: #ffffff !important;
-}
