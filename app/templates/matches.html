@@ -8,7 +8,11 @@
     A kezdéskor a meccs automatikusan lezárul.
 </p>
 
-{% for m in matches %}
+<h2 class="h4 mb-3">
+    🎯 Következő mérkőzések
+</h2>
+
+{% for m in upcoming_matches %}
 
     {% set p = own.get(m.id) %}
 
@@ -224,9 +228,112 @@
 {% else %}
 
     <div class="alert alert-info">
-        Még nincsenek importált meccsek.
+        Jelenleg nincs több tippelhető mérkőzés.
     </div>
 
 {% endfor %}
+
+
+<!-- =====================================
+     KORÁBBI MÉRKŐZÉSEK
+===================================== -->
+
+<details class="mt-4">
+
+    <summary class="btn btn-outline-light mb-3">
+        📂 Korábbi mérkőzések
+        ({{ past_matches|length }})
+    </summary>
+
+    {% for m in past_matches %}
+
+        {% set p = own.get(m.id) %}
+
+        <div class="card match-card locked mb-3">
+
+            <div class="card-header">
+
+                {{ local_times[m.id].strftime(
+                    '%Y.%m.%d. %H:%M %Z'
+                ) }}
+
+                · {{ m.session_name }}
+
+            </div>
+
+            <div class="card-body">
+
+                <h3 class="h5">
+                    {{ m.player1 }} – {{ m.player2 }}
+                </h3>
+
+                {% if p %}
+
+                    <p>
+                        <strong>Saját tipped:</strong>
+                    </p>
+
+                    <ul>
+                        <li>
+                            Győztes:
+                            {{ m.player_name(p.winner) }}
+                        </li>
+
+                        <li>
+                            Több 180:
+                            {{ m.player_name(p.most_180) }}
+                        </li>
+
+                        <li>
+                            Magasabb kiszálló:
+                            {{ m.player_name(p.highest_checkout) }}
+                        </li>
+                    </ul>
+
+                {% else %}
+
+                    <p class="text-muted">
+                        Nem adtál le tippet.
+                    </p>
+
+                {% endif %}
+
+                {% if m.winner %}
+
+                    <hr>
+
+                    <p>
+                        <strong>Győztes:</strong>
+                        {{ m.player_name(m.winner) }}
+                    </p>
+
+                    <p>
+                        <strong>Több 180:</strong>
+                        {{ m.player_name(m.most_180) }}
+                    </p>
+
+                    <p>
+                        <strong>Magasabb kiszálló:</strong>
+                        {{ m.player_name(m.highest_checkout) }}
+                    </p>
+
+                    {% if p %}
+
+                        <strong>
+                            Megszerzett pont:
+                            {{ p.points }}/3
+                        </strong>
+
+                    {% endif %}
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    {% endfor %}
+
+</details>
 
 {% endblock %}
