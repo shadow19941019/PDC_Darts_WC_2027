@@ -5,7 +5,13 @@ from flask import abort, flash, redirect, render_template, request, url_for, Res
 from flask_login import current_user, login_required, login_user, logout_user
 from . import db
 from .excel_import import import_matches
-from .models import Match, Prediction, User
+from .models import (
+    Match,
+    Prediction,
+    User,
+    ChampionOdds,
+    ChampionPrediction
+)
 from zoneinfo import ZoneInfo
 import json
 
@@ -16,6 +22,26 @@ def admin_required(fn):
         if not current_user.is_admin: abort(403)
         return fn(*args, **kwargs)
     return wrapped
+
+# ==========================================
+# VILÁGBAJNOKI TIPP HATÁRIDEJE
+# ==========================================
+
+CHAMPION_DEADLINE = datetime(
+    2026,
+    12,
+    11,
+    18,
+    0,
+    tzinfo=timezone.utc
+)
+
+
+def champion_predictions_locked():
+
+    now = datetime.now(timezone.utc)
+
+    return now >= CHAMPION_DEADLINE
 
 def register_routes(app):
     @app.get("/")
@@ -221,3 +247,104 @@ def register_routes(app):
                 "Cache-Control": "no-store"
             }
         )
+
+        # ==========================================
+    # VILÁGBAJNOKI TIPPELÉS
+    # ==========================================
+
+    @app.get("/champion")
+    @login_required
+    def champion():
+
+        players = ChampionOdds.query.order_by(
+            ChampionOdds.player_name
+        ).all()
+
+        prediction = ChampionPrediction.query.filter_by(
+            user_id=current_user.id
+        ).first()
+
+        locked = champion_predictions_locked()
+
+        return render_template(
+            "champion.html",
+            players=players,
+            prediction=prediction,
+            locked=locked
+        )
+
+        # ==========================================
+    # VILÁGBAJNOKI TIPP MENTÉSE
+    # ==========================================
+
+    @app.post("/champion/predict")
+    @login_required
+    def predict_champion():
+
+        # Határidő ellenőrzése
+
+        if champion_predictions_locked():
+            abort(403)
+
+        # Kiválasztott játékos azonosítója
+
+        player_id = request.form.get(
+            "champion_id",
+            type=int
+        )
+
+        if player_id is None:
+            flash(
+                "Válassz egy játékost!",
+                "danger"
+            )
+
+            return redirect(url_for("champion"))
+
+        # Játékos keresése
+
+        player = db.get_or_404(
+            ChampionOdds,
+            player_id
+        )
+
+        # Korábbi tipp keresése
+
+        prediction = ChampionPrediction.query.filter_by(
+            user_id=current_user.id
+        ).first()
+
+        # Ha még nincs tipp, létrehozzuk
+
+        if prediction is None:
+
+            prediction = ChampionPrediction(
+                user_id=current_user.id,
+                champion_odds_id=player.id,
+                potential_points=player.points
+            )
+
+        # Ha már van tipp, módosítjuk
+
+        else:
+
+            prediction.champion_odds_id = player.id
+
+            prediction.potential_points = player.points
+
+            prediction.updated_at = datetime.now(
+                timezone.utc
+            )
+
+        # Mentés
+
+        db.session.add(prediction)
+
+        db.session.commit()
+
+        flash(
+            "Világbajnoki tipped sikeresen elmentve!",
+            "success"
+        )
+
+        return redirect(url_for("champion"))
