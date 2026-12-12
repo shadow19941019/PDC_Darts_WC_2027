@@ -64,6 +64,8 @@ def import_matches(file_obj):
     for row in range(2, ws.max_row + 1):
 
         ext = ws.cell(row, headers["#"]).value
+        if isinstance(ext, float) and ext.is_integer():
+            ext = int(ext)
         p1 = ws.cell(row, headers["Játékos 1"]).value
         p2 = ws.cell(row, headers["Játékos 2"]).value
 
